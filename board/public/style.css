@@ -144,3 +144,6 @@ footer{padding:var(--space-lg) 0 calc(32px + env(safe-area-inset-bottom));font-s
  .line time{font-size:11px}
  #settings{padding:var(--space-sm)}
 }
+
+.worklink{color:var(--color-cool);font-size:14px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.worklink:hover{text-decoration:underline}

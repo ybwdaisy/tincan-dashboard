@@ -1,13 +1,12 @@
 import http from 'node:http'
 import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { projects, relayPath, statePath } from './projects.mjs'
 import { pathToFileURL } from 'node:url'
 import { query,roster } from './data.mjs'
 import { notifier } from './alerts.mjs'
 
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png',webmanifest:'application/manifest+json'}
-const assets=new Set(['index.html','app.js','style.css','tokens.css','base.css','sw.js','icon.png','app.webmanifest'])
+const assets=new Set(['index.html','app.js','style.css','tokens.css','base.css','work.html','work.js','work.css','sw.js','icon.png','app.webmanifest'])
 export function allowed(headers,host,login,document=false){
   if(headers.host!==host) return false
   if(login && headers['tailscale-user-login']!==login) return false
@@ -15,7 +14,7 @@ export function allowed(headers,host,login,document=false){
   return !headers.origin || headers.origin===(login?'https://':'http://')+host
 }
 
-export function server({host,login,db,push,readState}) {
+export function server({host,login,db,push,readState,dir}) {
   return http.createServer(async (req,res)=>{
     const reply=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
     res.setHeader('Cache-Control','no-store')
@@ -25,7 +24,7 @@ export function server({host,login,db,push,readState}) {
     res.setHeader('Cross-Origin-Resource-Policy','same-origin')
     try{
       const path=req.url.split('?')[0]
-      const document=req.method==='GET' && path==='/' && req.headers['sec-fetch-mode']==='navigate'
+      const document=req.method==='GET' && ['/','/work.html'].includes(path) && req.headers['sec-fetch-mode']==='navigate'
       if(!allowed(req.headers,host,login,document)) return reply(403,{error:'forbidden'})
       if(req.method==='POST' && path==='/api/notifications'){
         if(req.headers['x-tincan-board']!=='1'|| !req.headers.origin || req.headers['content-type']!=='application/json')return reply(403,{})
@@ -39,6 +38,11 @@ export function server({host,login,db,push,readState}) {
       if(req.method!=='GET')return reply(405,{})
       if(path.startsWith('/api/')){
         if(req.headers['x-tincan-board']!=='1')return reply(403,{})
+        if(dir&&path==='/api/projects')return reply(200,projects(dir,db))
+        if(dir&&/^\/api\/projects\/[0-9a-f]{12}$/.test(path)){
+          const project=projects(dir,db,path.split('/').at(-1))
+          return project?reply(200,project):reply(404,{})
+        }
         if(path==='/api/board')return reply(200,{...await readState(),key:push.key})
         if(/^\/api\/item\/[rt]-[a-zA-Z0-9_-]{1,100}$/.test(path)){
           const detail=query(db,path.split('/').at(-1))
@@ -58,8 +62,8 @@ export function server({host,login,db,push,readState}) {
 export function main(env=process.env){
   process.umask(0o077)
   const local=Number(env.BOARD_PORT||17681)
-  const db=env.TINCAN_DB||join(homedir(),'Library/Application Support/tincan-relay/relay.db')
-  const dir=env.BOARD_STATE||join(homedir(),'.local/state/tincan-dashboard')
+  const db=env.TINCAN_DB||relayPath()
+  const dir=env.BOARD_STATE||statePath()
   const host=env.BOARD_HOST,login=env.BOARD_LOGIN
   if((host||login)&&!(host&&login))throw Error('Set BOARD_HOST and BOARD_LOGIN together')
   const push=notifier(dir,host?'https://'+host:'https://localhost')
@@ -75,7 +79,7 @@ export function main(env=process.env){
     try {await push.tick(query(db))} catch { console.error('Monitor could not read or deliver this update') }
     setTimeout(monitor,15000).unref()
   }
-  const options={db,push,readState}
+  const options={db,push,readState,dir}
   server({...options,host:'127.0.0.1:'+local}).listen(local,'127.0.0.1')
   if(host) server({...options,host,login}).listen(local+1,'127.0.0.1')
   monitor()
