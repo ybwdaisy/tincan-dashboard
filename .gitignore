@@ -39,3 +39,6 @@ __pycache__/
 .venv/
 /tincan
 *.sqlite-journal
+
+# Local visual QA
+/.hallmark/

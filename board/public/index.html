@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tincan 任务看板</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><img src="/icon.png" alt="" width="32" height="32">Tincan</div>
+<span class="sync" id="sync" role="status">正在同步</span>
+<button id="refresh" aria-label="刷新数据" title="刷新数据"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 7M20 4v6h-6"/></svg></button>
+<button id="alerts" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7M10 20q2 2 4 0"/></svg>提醒</button>
+</div></header>
+<main class="wrap">
+<noscript>请启用 JavaScript 以查看实时任务列表。</noscript>
+<section id="settings" hidden>
+<h2>异常提醒</h2><p>接单失败、等待确认和超时都会标出。执行或排队期间连续 15 分钟无更新会提醒，30 分钟后升级。提醒不会重发任务。</p>
+<p>开启后仅推送新增异常的数量。iPhone 请用 Safari 将此页添加到主屏幕，再从主屏幕打开并允许通知。</p>
+<button id="notify" disabled>开启本机通知</button><span id="notifyText" role="status"></span>
+</section>
+<div id="warning" role="alert" hidden></div>
+<section class="overview">
+<div class="heading"><h1>任务看板</h1><span id="summary"></span></div>
+<div id="agents" aria-label="按执行方筛选"></div>
+</section>
+<div class="filters">
+<nav id="tabs" aria-label="按状态筛选"></nav>
+<label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="q" type="search" placeholder="搜索任务或请求 ID" aria-label="搜索任务或请求 ID" maxlength="128"></label>
+</div>
+<div class="layout">
+<section class="queue" aria-label="任务列表">
+<div class="columns"><span>任务与执行方</span><span>状态</span><span>更新</span></div>
+<div id="rows"><div class="loading">正在读取中继记录…</div></div>
+<div class="pager" hidden><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+</section>
+<aside id="detail" tabindex="-1" aria-label="任务详情">
+<div class="detailbar"><button id="back">返回列表</button><h2>任务详情</h2><button id="copy" hidden>复制 ID</button></div>
+<div id="receipt">选择任务查看回执</div>
+</aside>
+</div>
+<footer>仅显示 Tincan 登记的任务和派单。已答复表示收到了回复，完成情况请查看回执。</footer>
+</main>
+</body></html>

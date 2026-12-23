@@ -1,0 +1,9 @@
+{
+  "name": "tincan-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": { "start": "node board/server.mjs", "test": "node --test tests/board/*.test.mjs" },
+  "dependencies": {"web-push": "3.6.7"}
+}
