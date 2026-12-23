@@ -2,9 +2,15 @@
 
 一个面向 [Agent Tincan](https://agenttincan.com/) 的多 AI 任务看板，计划支持在电脑和手机上查看任务进度、处理异常和审查代码。
 
-**当前进度**　项目初始化，暂无可运行版本。
+**当前进度**　可单独使用 Codex 接单器和派单 Skill。Web 看板仍在规划中。
 
-## 第一版
+## 通过 Tincan 派单
+
+- 接收端按 [Codex 接单器说明](workers/codex/README.md) 配置监听。普通问题进入临时只读环境，指定桌面会话需要单独授权。
+- 发送端参考 [tincan-dispatch Skill](skills/tincan-dispatch/SKILL.md)，使用原请求 ID 跟进进度和回执。
+- 本项目使用独立安装的 [Agent Tincan](https://github.com/mvanhorn/agent-tincan)，不包含中继程序或个人部署配置。
+
+## 看板第一版计划
 
 - 查看哪些 Agent 在线，哪些任务正在执行、等待确认或已经失败。
 - 按请求 ID 追踪接单、启动和结果，断线后继续查询同一条请求。

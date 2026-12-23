@@ -32,3 +32,10 @@ dist/
 coverage/
 bin/
 .DS_Store
+
+# Python workers and private Tincan state
+__pycache__/
+*.py[cod]
+.venv/
+/tincan
+*.sqlite-journal
