@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>代码审查 · Tincan</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/work.css">
+<link rel="icon" href="/icon.png">
+<script defer src="/work.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="/"><img src="/icon.png" alt="" width="32" height="32">Tincan</a>
+<a class="worklink" href="/">任务看板</a>
+<span class="sync" id="sync" role="status">正在同步</span>
+<button id="reload">刷新</button>
+</div></header>
+<main class="wrap">
+<div class="heading"><h1>代码审查</h1><span id="count"></span></div>
+<div id="warning" role="alert" hidden></div>
+<section id="intro" hidden>
+<h2>从一个独立工作目录开始</h2>
+<p>在 Mac 的 Git 仓库里运行以下命令，把标题和开发者换成实际值。</p>
+<code>tboard new codex "修复列表滚动"</code>
+<p>在返回的新目录中开发，暂存要审查的文件，再执行 <code>tboard snapshot 任务ID</code>。这里会自动显示快照。</p>
+</section>
+<div class="review-layout" id="workspace" hidden>
+<div id="projects" aria-label="开发任务"></div>
+<div id="panel" tabindex="-1">
+<a id="backlink" class="worklink" href="/work.html">← 开发任务</a>
+<div id="content"></div>
+</div>
+</div>
+<footer>只展示最近一次显式快照，未暂存的修改不会出现。发送审查、提交、推送和本地合并均需在 Mac 分别确认。</footer>
+</main>
+</body></html>
