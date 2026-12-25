@@ -1,3 +1,4 @@
+import {summarize,trace} from './activity.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -63,16 +64,24 @@ export function combine(requests, tasks, now) {
   return rows.sort((a,b)=>b.updated-a.updated || a.id.localeCompare(b.id))
 }
 
-export function query(path, detail, now=Date.now()) {
+export function query(path, detail, now=Date.now(), dir) {
   const db = new DatabaseSync(path,{readOnly:true,timeout:1200})
   try {
     db.exec('PRAGMA query_only=ON; PRAGMA trusted_schema=OFF; BEGIN')
     if (detail) {
       const [type,id] = [detail.slice(0,2),detail.slice(2)]
       if (type === 'r-') {
-        const r = db.prepare(`SELECT r.body, p.body result FROM requests r
+        const extras=db.prepare("SELECT 1 FROM pragma_table_info('requests') WHERE name='exchanges'").get()
+        const r = db.prepare(`SELECT r.id,r.body,r.status,r.created_at,r.updated_at,r.claimed_at,r.progress_at,
+          ${extras?'r.exchanges':'NULL'} AS exchanges,p.body result,p.created_at reply_at FROM requests r
           LEFT JOIN replies p ON r.id=p.request_id WHERE r.kind='ask' AND r.id=?`).get(id)
-        return r && {body:redact(r.body),result:redact(r.result)}
+        if(!r)return
+        let exchanges=[]
+        try{
+          const values=JSON.parse(r.exchanges)
+          if(Array.isArray(values))exchanges=values.map(x=>({question:redact(x.question),answer:redact(x.answer)}))
+        }catch{}
+        return {body:redact(r.body),result:redact(r.result),trace:trace(db,r,dir),exchanges}
       }
       if (type !== 't-') return
       const t = db.prepare('SELECT title,detail,result FROM tasks WHERE id=?').get(id)
@@ -90,7 +99,7 @@ export function query(path, detail, now=Date.now()) {
       (SELECT body FROM task_events WHERE task_id=tasks.id AND kind='progress' ORDER BY id DESC LIMIT 1) progress_note,
       (SELECT created_at FROM task_events WHERE task_id=tasks.id AND kind='progress' ORDER BY id DESC LIMIT 1) progress_at,
       (SELECT max(created_at) FROM task_events WHERE task_id=tasks.id) changed FROM tasks`).all()
-    return combine(requests,tasks,now)
+    return summarize(db,combine(requests,tasks,now),dir)
   } finally { db.close() }
 }
 

@@ -6,7 +6,7 @@ import { query,roster } from './data.mjs'
 import { notifier } from './alerts.mjs'
 
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png',webmanifest:'application/manifest+json'}
-const assets=new Set(['index.html','app.js','style.css','tokens.css','base.css','work.html','work.js','work.css','sw.js','icon.png','app.webmanifest'])
+const assets=new Set(['index.html','app.js','activity.js','style.css','tokens.css','base.css','work.html','work.js','work.css','sw.js','icon.png','app.webmanifest'])
 export function allowed(headers,host,login,document=false){
   if(headers.host!==host) return false
   if(login && headers['tailscale-user-login']!==login) return false
@@ -45,7 +45,7 @@ export function server({host,login,db,push,readState,dir}) {
         }
         if(path==='/api/board')return reply(200,{...await readState(),key:push.key})
         if(/^\/api\/item\/[rt]-[a-zA-Z0-9_-]{1,100}$/.test(path)){
-          const detail=query(db,path.split('/').at(-1))
+          const detail=query(db,path.split('/').at(-1),Date.now(),dir)
           return detail?reply(200,detail):reply(404,{})
         }
         return reply(404,{})
@@ -73,7 +73,7 @@ export function main(env=process.env){
       reading??=roster(env.TINCAN_BIN||'tincan').catch(()=>null).finally(()=>{last=Date.now();reading=null})
       agents=await reading
     }
-    return {rows:query(db),agents,now:Date.now()}
+    return {rows:query(db,undefined,Date.now(),dir),agents,now:Date.now()}
   }
   async function monitor(){
     try {await push.tick(query(db))} catch { console.error('Monitor could not read or deliver this update') }

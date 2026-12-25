@@ -10,6 +10,8 @@ import subprocess
 import sys
 import time
 
+import activity
+
 
 HOME = Path.home()
 CODEX_HOME = Path(os.environ.get("CODEX_HOME", HOME / ".codex")).expanduser().resolve()
@@ -102,6 +104,7 @@ def observe(stream, marker, deadline, target):
             if any(part.get("text", "").startswith(marker + "\n") for part in item.get("content", [])):
                 if not turn and payload.get("turn_id"):
                     turn = payload["turn_id"]
+                    activity.record("desktop_start")
                     progress(f"GUI 已启动 · {PREFIX}{target} · {event.get('timestamp', '')} · 轮次 {turn}")
         if not turn or payload.get("turn_id") != turn:
             continue
@@ -111,6 +114,7 @@ def observe(stream, marker, deadline, target):
             answer = (payload.get("last_agent_message") or "").strip()
             if not answer:
                 raise ValueError("桌面会话本轮结束，但没有可回传的最终正文。")
+            activity.record("desktop_done")
             print(f"Desktop turn {turn} completed for {marker}", flush=True)
             return answer
     raise ValueError("截至等待期限，尚未看到对应桌面轮次的完成回执。请查看目标会话后再决定是否重发。")
