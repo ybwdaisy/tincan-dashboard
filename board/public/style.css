@@ -147,3 +147,29 @@ footer{padding:var(--space-lg) 0 calc(32px + env(safe-area-inset-bottom));font-s
 
 .worklink{color:var(--color-cool);font-size:14px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
 .worklink:hover{text-decoration:underline}
+
+/* Execution history uses the existing receipt panel and remains readable at phone widths. */
+.trace{padding:var(--space-md) 0;border-top:var(--hair)}
+.trace-title,.metrics{display:flex;align-items:center;justify-content:space-between}
+.trace-title h3{font-size:15px;font-weight:580;letter-spacing:normal}
+.origin,.limits,.metrics span{font-size:12px;color:var(--color-muted)}
+.metrics{margin:var(--space-sm) 0;padding:var(--space-sm);gap:var(--space-xs);background:var(--color-paper-2);border-radius:6px;flex-wrap:wrap}
+.metrics strong{font-size:14px;font-weight:520;display:block}
+.metrics>div:last-child{text-align:right}
+.diagnosis{color:var(--color-accent);font-size:13px;line-height:1.65}
+.trace-line{margin:var(--space-sm) 0 0}
+.trace-line li{padding-bottom:var(--space-sm);gap:var(--space-xs)}
+.trace-line .bad-step::before{background:var(--color-accent)}
+.trace-line .local-step:not(.bad-step)::before{background:var(--color-ok)}
+.earlier{margin-top:var(--space-xs);border-block:var(--hair)}
+.earlier summary{cursor:pointer;padding:var(--space-sm) 0;color:var(--color-cool);font-size:13px}
+.earlier .line{margin:0 0 var(--space-sm)}
+.limits{margin-top:var(--space-sm)}
+.retry .count{color:var(--color-accent)}
+#tabs{min-width:0}
+@media(max-width:580px){
+  nav button{padding-inline:0;min-width:0}
+  .metrics{padding:var(--space-xs)}
+  .metrics strong{font-size:13px}
+  .trace-line time{font-size:12px}
+}

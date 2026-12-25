@@ -4,7 +4,7 @@ const statuses={queued:'排队中',delivered:'已送达',claimed:'已接单',wor
   needs_input:'待答复',question:'待答复',proposed:'待审批',open:'待分配',returned:'待验收',
   answered:'已答复',done:'已完成',failed:'失败',expired:'已过期',declined:'已拒绝',cancelled:'已取消',dropped:'已放弃'}
 const issues={overdue:'已过截止时间',timeout:'请求超时',quiet:'15 分钟无更新',stuck:'30 分钟无更新'}
-const tabs={all:'全部',attention:'需关注',active:'进行中',open:'待分配',ended:'已返回'}
+const tabs={all:'全部',attention:'需关注',active:'进行中',open:'待分配',ended:'已返回',retry:'重排过'}
 const actions={added:'创建任务',assigned:'分配任务',progress:'更新进度',comment:'补充说明',status:'更新状态'}
 const display=name=>({codex:'Codex',agy:'agy',dot:'Dot',muse:'Muse'})[name]||name||'未分配'
 const mobile=matchMedia('(max-width: 850px)')
@@ -58,6 +58,7 @@ function clear(){
 }
 function belongs(r,t){
   if(t==='all')return true
+  if(t==='retry')return Boolean(r.retries)
   if(t==='attention')return Boolean(r.alert)
   if(t==='ended')return ['answered','returned','done'].includes(r.status)
   return r.group===t
@@ -109,7 +110,8 @@ function render(){
     const b=button('',()=>select(r.id),'entry',r.id===row?.id)
     b.dataset.focus=r.id
     const left=el('span','subject')
-    left.append(el('span','title',r.title),el('small','',display(r.from)+' 派给 '+display(r.to)+(r.task?'  /  #'+r.task:'')))
+    const hint=rowHint(r)
+    left.append(el('span','title',r.title),el('small','',display(r.from)+' 派给 '+display(r.to)+(hint?'  /  '+hint:'')))
     const date=el('time','',time(r.updated));date.title=time(r.updated,true)
     b.append(left,status(r),date)
     return b
@@ -135,9 +137,11 @@ function section(title,text){
 }
 async function receipt(r,detached=false){
   const box=$('receipt')
+  const expand=box.dataset.record===r?.id&&box.querySelector('.earlier')?.open
   const key=r?JSON.stringify([r,detached]):'-'
   if(key===stamp)return
   stamp=key
+  box.dataset.record=r?.id||''
   const seq=++attempt
   $('copy').hidden=!r
   if(!r){box.replaceChildren(el('p','empty','选择任务查看回执'));return}
@@ -161,21 +165,30 @@ async function receipt(r,detached=false){
   const full=el('div','full','正在读取回执…')
   box.replaceChildren(meta,el('h3','detail-title',r.title))
   if(detached)box.append(el('p','linked','状态已更新，这条任务已移出当前筛选列表。'))
-  if(r.alert&&issues[r.alert])box.append(el('p','hint','最近一次更新在 '+time(r.updated,true)+'。请先核实原请求，避免重复派单。'))
+  if(r.alert&&issues[r.alert]&&!r.retries)box.append(el('p','hint','最近一次更新在 '+time(r.updated,true)+'。请先核实原请求，避免重复派单。'))
   if(r.task&&r.id.startsWith('r-'))box.append(el('p','linked','所属任务 #'+r.task+'　'+(statuses[r.taskStatus]||r.taskStatus)))
-  box.append(line)
+  if(r.id.startsWith('t-'))box.append(line)
   if(r.note)box.append(section('最近进度',r.note))
   box.append(full)
   try{
     const value=await api('/api/item/'+encodeURIComponent(r.id))
     if(seq!==attempt)return
+    if(value.trace?.length){
+      const panel=tracePanel(r,value.trace,expand)
+      const location=box.querySelector('.text')||full
+      box.insertBefore(panel,location)
+    }else if(!line.isConnected)box.insertBefore(line,full)
     if(value.events?.length){
       line.replaceChildren()
       for(const e of value.events)step((actions[e.kind]||e.kind)+(e.status?'　'+(statuses[e.status]||e.status):''),e.created_at)
     }
     full.replaceChildren()
+    for(const round of value.exchanges||[]){
+      if(round.question)full.append(section('请求补充信息',round.question))
+      if(round.answer)full.append(section('补充答复',round.answer))
+    }
     if(value.result)full.append(section(r.group==='failed'?'异常详情':'执行回执',value.result))
-    else if(r.group==='active')full.append(el('p','waiting','等待下一条回执，页面会自动更新。'))
+    else if(r.group==='active'&&!value.trace?.length)full.append(el('p','waiting','等待下一条回执，页面会自动更新。'))
     if(value.body&&value.body.trim()!==r.title)full.append(section('任务内容',value.body))
   }catch{
     if(seq!==attempt)return
@@ -196,14 +209,17 @@ async function refresh(){
     data=await api('/api/board')
     lastFetch=data.now
     $('warning').hidden=true
-    $('sync').textContent=time(lastFetch)+' 更新'
+    $('sync').textContent=new Date(lastFetch).toTimeString().slice(0,8)+' 更新'
     render()
   }catch(e){
     $('warning').hidden=false
     $('warning').textContent=e.message==='403'?'无权查看，请检查 Tailscale 登录身份。':'无法同步。请检查中继与网络，稍后自动重试。'
     $('sync').textContent=lastFetch?'上次 '+time(lastFetch):'同步失败'
     if(!data)$('rows').replaceChildren(button('重新连接',refresh,'reset'))
-  }finally{refreshing=false;$('refresh').disabled=false}
+  }finally{
+    nextPoll=Date.now()+(!$('warning').hidden?10000:data?.rows.some(activeRow)?2000:10000)
+    refreshing=false;$('refresh').disabled=false
+  }
 }
 function turn(n){
   selected='';page+=n;saveURL();render()
@@ -232,7 +248,12 @@ window.onpopstate=({state})=>{
 mobile.onchange=render
 document.onvisibilitychange=()=>{if(!document.hidden)refresh()}
 window.ononline=refresh
-setInterval(()=>{if(!document.hidden)refresh()},15000)
+let nextPoll=0
+setInterval(()=>{
+  if(document.hidden)return
+  updateClock()
+  if(!refreshing&&Date.now()>=nextPoll)refresh()
+},1000)
 readURL();refresh()
 
 const notify=$('notify'), note=$('notifyText')

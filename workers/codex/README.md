@@ -24,6 +24,14 @@ export TINCAN_CONFIG="/absolute/path/to/your-agent.json"
 - 每个请求在身份配置同目录的 `desktop-deliveries.sqlite` 登记一次，目录需可写。重复领取会继续读取原回执。若登记后排队失败，先核实原会话，再决定如何处理。
 - 不要把本项目中的示例覆盖到已有接单服务。仅安装 Skill 不会启用桌面授权。
 
+## 可选的后台执行记录
+
+看板与接单器在同一台 Mac 上运行时，在接单器环境设置 `TINCAN_BOARD_ACTIVITY=1`，或在已部署的 `codex-worker.py` 同目录创建空文件 `activity.enabled`。环境变量优先，设为 `0` 可明确关闭。确保同时部署 `activity.py`、`agy_desktop.py` 与 `codex-worker.py`。每个新请求启动时读取配置，既有请求不受影响。
+
+普通后台执行通过 [Codex CLI JSON 事件](https://developers.openai.com/codex/noninteractive/) 提取阶段。桌面投递仅在原有接单器已确认对应轮次时记录启动与结束。原命令的只读权限、超时、答复和授权逻辑保持不变。
+
+看板与接单器需使用同一 `BOARD_STATE`，默认目录是 `~/.local/state/tincan-dashboard`。本地 `activity.db` 只保存请求 ID、事件类型、顺序与时间，不记录工具参数、输出文本、模型思考或会话内容。每次接到新任务时清理 30 天前的本地执行事件。关闭采集不会移除已记录的事件，Relay 记录按原策略保留。不要将数据库加入版本库。
+
 ## 离线验证
 
 ```sh
