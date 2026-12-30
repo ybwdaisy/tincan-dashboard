@@ -127,8 +127,8 @@ test('Suspected credentials fail closed before snapshot',t=>{
   assert.throws(()=>store.snapshot(w.id),/凭据/)
   assert.equal(view().snapshot,null)
 })
-test('Web exposes no shell or write endpoints and no local paths',async t=>{
-  const {dir,db,w,repo,change}=setup(t)
+test('Dashboard retires review links and never serves local snapshots',async t=>{
+  const {dir,db,w,view,change}=setup(t)
   change()
   const app=server({dir,db,host:'127.0.0.1'})
   app.listen(0,'127.0.0.1')
@@ -138,17 +138,22 @@ test('Web exposes no shell or write endpoints and no local paths',async t=>{
   const get=(path,method='GET',headers={'x-tincan-board':'1'})=>new Promise((resolve,reject)=>{
     request({hostname:'127.0.0.1',port:app.address().port,path,method,headers:{host:'127.0.0.1',...headers}},res=>{
       let out=''
-      res.on('data',c=>out+=c);res.on('end',()=>resolve([res.statusCode,out]))
+      res.on('data',c=>out+=c);res.on('end',()=>resolve([res.statusCode,out,res.headers.location]))
     }).on('error',reject).end()
   })
   assert.equal((await get('/api/projects','GET',{}))[0],403)
   assert.equal((await get('/api/projects','POST'))[0],405)
   assert.equal((await get('/api/projects/../../.git'))[0],404)
   const endpoint='/api/projects/'+w.id
-  const [code,json]=await get(endpoint)
+  const [code,html]=await get('/')
   assert.equal(code,200)
-  assert.ok(!json.includes(repo)&&!json.includes(w.path))
-  assert.match(JSON.parse(json).patch,/\+two/)
+  assert.match(html,/任务看板/)
+  assert.doesNotMatch(html,/work\.html|代码审查/)
+  assert.deepEqual(await get('/work.html?id='+w.id),[302,'','/'])
+  for(const url of ['/work.js','/work.css','/api/projects',endpoint]){
+    assert.equal((await get(url))[0],404,url)
+  }
+  assert.match(view().patch,/\+two/)
   assert.equal((await get(endpoint+'/merge','POST'))[0],405)
 })
 test('Dispatch CLI uses literal body, isolates thread labels and accepts pending exit code 2',t=>{

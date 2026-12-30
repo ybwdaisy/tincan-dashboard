@@ -6,7 +6,7 @@ const statuses={queued:'排队中',delivered:'已送达',claimed:'已接单',wor
 const issues={overdue:'已过截止时间',timeout:'请求超时',quiet:'15 分钟无更新',stuck:'30 分钟无更新'}
 const tabs={all:'全部',attention:'需关注',active:'进行中',open:'待分配',ended:'已返回',retry:'重排过'}
 const actions={added:'创建任务',assigned:'分配任务',progress:'更新进度',comment:'补充说明',status:'更新状态'}
-const display=name=>({codex:'Codex',agy:'agy',dot:'Dot',muse:'Muse'})[name]||name||'未分配'
+const display=name=>({codex:'Codex',agy:'agy',muse:'Muse'})[name]||name||'未分配'
 const mobile=matchMedia('(max-width: 850px)')
 const pageSize=12
 let data,attempt=0,refreshing=false,stamp='',pushSub=null,lastFetch=0
@@ -75,6 +75,12 @@ function render(){
   if(!data)return
   const focus=document.activeElement?.dataset?.focus
   const {rows,agents}=data
+  // Past recipients and bookmarked filters must not recreate removed members.
+  if(agent && agents && !agents.some(a=>a.name===agent)){
+    agent=''
+    page=1
+    saveURL()
+  }
   const filtered=rows.filter(r=>(!agent||r.to===agent)&&
     (!term||[r.title,r.note,r.id,r.task,r.to,r.from].join(' ').toLowerCase().includes(term.toLowerCase())))
   const match=filtered.filter(r=>belongs(r,filter))
@@ -86,16 +92,14 @@ function render(){
   const row=current||(!mobile.matches&&visible[0])
   document.body.classList.toggle('show-detail',Boolean(mobile.matches&&current))
   $('summary').textContent=agents?agents.filter(a=>a.online).length+' / '+agents.length+' 个 Agent 在线':'在线状态暂不可用'
-  const names=new Set([...(agents||[]).map(a=>a.name),...rows.map(r=>r.to).filter(Boolean)])
-  if(agent)names.add(agent)
-  $('agents').replaceChildren(...[...names].map(name=>{
-    const a=agents?.find(x=>x.name===name)
+  $('agents').replaceChildren(...(agents||[]).map(a=>{
+    const {name}=a
     const b=button('',()=>setFilter(filter,agent===name?'':name),'agent',agent===name)
     b.dataset.focus='agent-'+name
     const active=rows.filter(r=>r.to===name&&r.group==='active').length
     b.append(el('span','initial',name.slice(0,1).toUpperCase()),el('strong','',display(name)),
-      el('span',a?.online?'online':'',!a?'未知':a.online?(active?active+' 项进行中':'在线'):'离线'))
-    if(a?.last)b.title='最后活动 '+time(a.last,true)
+      el('span',a.online?'online':'',a.online?(active?active+' 项进行中':'在线'):'离线'))
+    if(a.last)b.title='最后活动 '+time(a.last,true)
     return b
   }))
   $('tabs').replaceChildren(...Object.entries(tabs).map(([key,label])=>{

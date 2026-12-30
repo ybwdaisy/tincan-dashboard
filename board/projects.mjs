@@ -7,7 +7,7 @@ import { redact } from './data.mjs'
 export const statePath=()=>process.env.BOARD_STATE || join(homedir(),'.local/state/tincan-dashboard')
 export const relayPath=()=>process.env.TINCAN_DB || join(homedir(),'Library/Application Support/tincan-relay/relay.db')
 
-// The web process only reads snapshots. No git commands or file paths come from HTTP.
+// Only the local tboard CLI reads and writes project snapshots.
 export function openProjects(dir,write=false){
   const file=join(dir,'projects.db')
   if(!write&&!existsSync(file))return null

@@ -49,7 +49,7 @@ class Delivery(unittest.TestCase):
 
     def test_mismatch(self):
         for args in [{"thread": "another"}, {"command": "cat saved.json"}, {"claimed": False}, {"kind": "notify"},
-                     {"from": "muse"}, {"id": "another"}, {"to": "dot"}]:
+                     {"from": "muse"}, {"id": "another"}, {"to": "other"}]:
             with self.subTest(args=args):
                 self.receipt(**args)
                 self.assertEqual(self.verify(), 2)
@@ -65,5 +65,5 @@ class Delivery(unittest.TestCase):
 
     def test_no_board(self):
         with patch.object(verifier, "dashboard", side_effect=OSError), \
-             patch.object(sys, "argv", ["check", "one", "--to", "dot"]):
+             patch.object(sys, "argv", ["check", "one", "--to", "muse"]):
             self.assertEqual(verifier.main(), 2)
