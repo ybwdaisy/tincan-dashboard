@@ -6,7 +6,8 @@ const statuses={queued:'排队中',delivered:'已送达',claimed:'已接单',wor
 const issues={overdue:'已过截止时间',timeout:'请求超时',quiet:'15 分钟无更新',stuck:'30 分钟无更新'}
 const tabs={all:'全部',attention:'需关注',active:'进行中',open:'待分配',ended:'已返回',retry:'重排过'}
 const actions={added:'创建任务',assigned:'分配任务',progress:'更新进度',comment:'补充说明',status:'更新状态'}
-const display=name=>({codex:'Codex',agy:'agy',muse:'Muse'})[name]||name||'未分配'
+const display=name=>({codex:'Codex',agy:'Antigravity',muse:'Muse'})[name]||name||'未分配'
+const displayTitle=title=>title.replace(/^目标 agy 会话(?=[：:])/, '目标 '+display('agy')+' 会话')
 const mobile=matchMedia('(max-width: 850px)')
 const pageSize=12
 let data,attempt=0,refreshing=false,stamp='',pushSub=null,lastFetch=0
@@ -82,7 +83,7 @@ function render(){
     saveURL()
   }
   const filtered=rows.filter(r=>(!agent||r.to===agent)&&
-    (!term||[r.title,r.note,r.id,r.task,r.to,r.from].join(' ').toLowerCase().includes(term.toLowerCase())))
+    (!term||[r.title,r.note,r.id,r.task,r.to,r.from,display(r.to),display(r.from)].join(' ').toLowerCase().includes(term.toLowerCase())))
   const match=filtered.filter(r=>belongs(r,filter))
   const total=Math.max(1,Math.ceil(match.length/pageSize))
   page=Math.min(page,total)
@@ -115,7 +116,7 @@ function render(){
     b.dataset.focus=r.id
     const left=el('span','subject')
     const hint=rowHint(r)
-    left.append(el('span','title',r.title),el('small','',display(r.from)+' 派给 '+display(r.to)+(hint?'  /  '+hint:'')))
+    left.append(el('span','title',displayTitle(r.title)),el('small','',display(r.from)+' 派给 '+display(r.to)+(hint?'  /  '+hint:'')))
     const date=el('time','',time(r.updated));date.title=time(r.updated,true)
     b.append(left,status(r),date)
     return b
@@ -167,7 +168,7 @@ async function receipt(r,detached=false){
   if(r.progressAt)step(r.note.startsWith('GUI 已启动')?'桌面会话已启动':'更新进度',r.progressAt)
   if(!['queued','claimed','open','proposed'].includes(r.status))step(statuses[r.status]||r.status,r.updated)
   const full=el('div','full','正在读取回执…')
-  box.replaceChildren(meta,el('h3','detail-title',r.title))
+  box.replaceChildren(meta,el('h3','detail-title',displayTitle(r.title)))
   if(detached)box.append(el('p','linked','状态已更新，这条任务已移出当前筛选列表。'))
   if(r.alert&&issues[r.alert]&&!r.retries)box.append(el('p','hint','最近一次更新在 '+time(r.updated,true)+'。请先核实原请求，避免重复派单。'))
   if(r.task&&r.id.startsWith('r-'))box.append(el('p','linked','所属任务 #'+r.task+'　'+(statuses[r.taskStatus]||r.taskStatus)))

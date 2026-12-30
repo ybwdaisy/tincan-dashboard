@@ -147,6 +147,12 @@ footer{padding:var(--space-lg) 0 calc(32px + env(safe-area-inset-bottom));font-s
  #settings{padding:var(--space-sm)}
 }
 
+@media(max-width:500px){
+ .agent{display:grid;grid-template-columns:auto minmax(0,1fr);text-align:left;row-gap:var(--space-3xs)}
+ .agent .initial{grid-row:1/3}
+ .agent span:last-child{margin-left:0}
+}
+
 /* Execution history uses the existing receipt panel and remains readable at phone widths. */
 .trace{padding:var(--space-md) 0;border-top:var(--hair)}
 .trace-title,.metrics{display:flex;align-items:center;justify-content:space-between}
