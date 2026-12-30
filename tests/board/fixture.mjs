@@ -20,11 +20,11 @@ const samples=[
  ['answered','验证下载文件是否完整','文件已验证。'],
  ['answered','审查页面无障碍标签','已核对按钮文案。'],
  ['expired','整理月度工作记录','']]
-const agents=['codex','agy','dot','muse'].map((name,i)=>({name,online:i!==3}))
+const agents=['codex','agy','muse'].map(name=>({name,online:name!=='muse'}))
 samples.forEach(([s,title,note],i)=>{
  const now=Date.now()-i*300000
  const id='example'+(10000+i)
- sqlite.prepare('INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,now-120000,now,['queued','held'].includes(s)?0:now-100000,agents[(i+1)%4].name,agents[i%3].name,s,title+'。请整理发现的问题，按优先级汇总，并给出复测结果。','ask',i?0:now,i?'':note,now+86400000,null)
+ sqlite.prepare('INSERT INTO requests VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(id,now-120000,now,['queued','held'].includes(s)?0:now-100000,agents[(i+1)%agents.length].name,agents[i%agents.length].name,s,title+'。请整理发现的问题，按优先级汇总，并给出复测结果。','ask',i?0:now,i?'':note,now+86400000,null)
  if(i&&note)sqlite.prepare('INSERT INTO replies VALUES(?,?,?)').run(id,note,now)
 })
 sqlite.close()

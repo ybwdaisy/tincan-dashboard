@@ -1,12 +1,12 @@
 import http from 'node:http'
 import { readFileSync } from 'node:fs'
-import { projects, relayPath, statePath } from './projects.mjs'
+import { relayPath, statePath } from './projects.mjs'
 import { pathToFileURL } from 'node:url'
 import { query,roster } from './data.mjs'
 import { notifier } from './alerts.mjs'
 
 const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript',png:'image/png',webmanifest:'application/manifest+json'}
-const assets=new Set(['index.html','app.js','activity.js','style.css','tokens.css','base.css','work.html','work.js','work.css','sw.js','icon.png','app.webmanifest'])
+const assets=new Set(['index.html','app.js','activity.js','style.css','tokens.css','base.css','sw.js','icon.png','app.webmanifest'])
 export function allowed(headers,host,login,document=false){
   if(headers.host!==host) return false
   if(login && headers['tailscale-user-login']!==login) return false
@@ -36,13 +36,12 @@ export function server({host,login,db,push,readState,dir}) {
         return reply(value||action==='status'?200:400,{value})
       }
       if(req.method!=='GET')return reply(405,{})
+      if(path==='/work.html'){
+        res.writeHead(302,{Location:'/'})
+        return res.end()
+      }
       if(path.startsWith('/api/')){
         if(req.headers['x-tincan-board']!=='1')return reply(403,{})
-        if(dir&&path==='/api/projects')return reply(200,projects(dir,db))
-        if(dir&&/^\/api\/projects\/[0-9a-f]{12}$/.test(path)){
-          const project=projects(dir,db,path.split('/').at(-1))
-          return project?reply(200,project):reply(404,{})
-        }
         if(path==='/api/board')return reply(200,{...await readState(),key:push.key})
         if(/^\/api\/item\/[rt]-[a-zA-Z0-9_-]{1,100}$/.test(path)){
           const detail=query(db,path.split('/').at(-1),Date.now(),dir)
